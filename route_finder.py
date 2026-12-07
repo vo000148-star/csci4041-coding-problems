@@ -1,4 +1,4 @@
-# run command in terminal : bash pip install osmnx networkx folium
+# run command in terminal : pip install osmnx networkx folium
   # osmnx : connets to OpenStreetMap to get real-world street networks as python data
   # networkx gives underlying graph structure (nodes + edges) that osmnx uses to store roads
   # folium : makes an interactive HTML map with pins and route lines
