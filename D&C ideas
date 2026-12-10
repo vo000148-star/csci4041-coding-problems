@@ -1,4 +1,5 @@
 D&C idea: Skyline silhouette problem
+https://www.geeksforgeeks.org/dsa/the-skyline-problem-using-divide-and-conquer-algorithm/
 
 Given buildings (left x coordinate, right x coordinate, height), output the outer silhouette as key points (x, new_height).
 
