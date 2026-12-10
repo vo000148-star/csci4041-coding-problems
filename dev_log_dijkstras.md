@@ -1,3 +1,5 @@
+idea from: https://gist.github.com/rickkk856/6eb2083ab376868c03752fd9d7f7ae62
+
 Dijkstra’s algorithm finds the shortest path by always exploring the cheapest unvisited intersection next, gradually expanding outward from the start until it hits the destination.
 
 3 data structures in dijkstra():
