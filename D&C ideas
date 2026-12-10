@@ -1,0 +1,12 @@
+D&C idea: Skyline silhouette problem
+
+Given buildings (left x coordinate, right x coordinate, height), output the outer silhouette as key points (x, new_height).
+
+1. Divide: Split the building list in half; a single building (L, R, H) becomes [(L, H), (R, 0)].
+
+2. Combine: Walk two skylines with two pointers, tracking h1 (current left height) and h2 (current right height). At the smaller \(x\), emit (x, max(h1, h2)).
+
+
+Problems: will run into Equal x-coordinates and redundant heights. If both skylines change at the same x, advance both before emitting, and skip any point whose height matches the last emitted height.
+
+possible implmentations : render SVG rectangles + the output polyline in ~30 lines and should be able to spot bugs by eye immediately?
