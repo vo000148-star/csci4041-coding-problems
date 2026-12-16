@@ -1,9 +1,44 @@
-### Stage 4: Brute Force Comparison & Benchmarking (`commit: feat-brute-force-benchmark`)
-* **Goal:** Implement an $\mathcal{O}(n^2)$ Selection Sort to empirically verify Merge Sort's $\mathcal{O}(n \log n)$ advantage.
-* **Observation (Small Input $n=15$):** Both algorithms execute in under $0.05\text{ ms}$; interpreter overhead masks algorithmic complexity.
-* **Observation (Large Input $n=10,000$):** Selection Sort performs roughly $\frac{10,000 \times 9,999}{2} \approx 50\text{ million}$ comparisons (~1,500–2,500 ms), whereas merge sort performs roughly $10,000 \times \log_2(10,000) \approx 133,000$ operations (~15–25 ms)—making Divide & Conquer **~80x to 100x faster**.
-* **Trade-off Note:** Selection Sort uses $\mathcal{O}(1)$ extra memory because it swaps elements in place, whereas Merge Sort trades extra $\mathcal{O}(n)$ memory for more speed.
+Dev Blog for Divide and Conquer implementation
+Concept and plan [Commit: Dec 6, 2026]
+Goal: implement a divide and conquer algorithm for a concrete application. I chose divide and conquer because the algorithm itself is intuitively simple: divide a problem into subproblems, solve each subproblem, and combine. The original idea was creating a simple merge-sort program with a stopwatch that compared its runtime to a brute-force program, but was ultimately scrapped in fear of being too generic. 
+Choosing the Skyline Silhouette problem [Commit: Dec 10, 2026]
+I ended up going with the skyline problem because it was a well-documented leetcode divide and conquer problem, but also because the recursive structure was clean: split, solve the two halves, and merge. The rough plan was to write the divide and merge steps, and then add an SVG image so I could check the results by eye instead of checking through printed numbers. Inspiration sources/references: https://www.geeksforgeeks.org/dsa/the-skyline-problem-using-divide-and-conquer-algorithm/ and https://algo.monster/liteproblems/218 .
+Divide and Combine step [Commit: Dec 15, 2026]
+Divide: A single building becomes two key points: [L, H] and [R, 0]. Anything bigger is split at the midpoint and each half is solved recursively. The input didn’t need sorting before the merging step because every sub-skyline was already ordered by x.
+Combine: Checking by hand with a small case, merging left skyline half [[2, 10], [9, 10]] with right skyline half [[3, 15], [7, 0]] should look like:
 
-run commands in terminal : 
-git add merge_sort.py dev_log_D&C.md
-git commit -m "feat: add brute-force selection sort and runtime benchmark"
+Step
+Take
+h1
+h2
+Add to result
+1
+x=2 from left
+10
+0
+[2, 10]
+2
+x=3 from right
+10
+15
+[3, 15]
+3
+x=7 from right
+10
+0
+[7, 10]
+4
+x=9 from left
+0
+0
+[9, 0]
+
+result is the return list of key points used to trace the skyline. Step 3 at x=7 shows why heights needed to be tracked. When a tall building ends, the skyline drops to the height of the other building, not to the ground.
+Drawing the result [Commit: Dec 16, 2026]
+show function drew input buildings as blue rectangles and skyline as a red line. Detailed I included:
+Flip the y-axis: SVG y-axis starts at the top and increases downwards, so heights were converted with Y(h) = H - pad - h * scale to put height 0 at the bottom (pad is the margin, scale is fitting the image according to the total length and height of buildings list).
+Making a step line instead of straight lines: between key points where the skyline was flat and then jumps, drawing straight lines in-between created sloped roofs, but this program uses strictly rectangular buildings, so the fix was to make horizontal lines to the new x at the old height, and then vertical lines going to the new height.
+Scaling the image to fit the buildings list: one scale factor was used for both axes, set by whichever fell short first (width or height), so any buildings list input should fit the image without distortion.
+
+Reflection and Extra Comments
+Hardest part of this was just understanding the merge part, since it consisted of tracking points, especially when two skylines changed at the same x or when a point didn’t change the height. Another thing that took a lot of time was drawing the skyline in step-fashion, but visuals made it easier to see whether the output was right. One improvement would be added input checks (noted in Reference Document in Section 1.5).
