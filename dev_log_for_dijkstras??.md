@@ -1,17 +1,27 @@
-idea from: https://gist.github.com/rickkk856/6eb2083ab376868c03752fd9d7f7ae62
+Dev Blog
+Concept and plan [Commit: Dec 6, 2026]
+Goal: implement Djikstra’s algorithm for a real application. I chose driving directions taking real road data, inspired by this repo on git that took data from OSRM (open source routing machine). The learning objective was figuring out how real data forces changes to the algorithm. Key tools/packages I discovered: osmnx for data, networkx for graph type, folium for the map, and heapq for the priority queue.
+First draft [Commit: Dec 7, 2026]
+The first version made a route with pins and a blue line in the browser, so the main djikstra’s loop was correct, though there were many bugs.
+All route lines were straight segments, so some cut across blocks instead of following curved roads
+Weight lookup switched to travel_time instead of length to avoid mixing seconds with meters
+Background map was covered in ‘API key required’ messages and it turned out that the data license and tile license were apparently separate issues
 
-Dijkstra’s algorithm finds the shortest path by always exploring the cheapest unvisited intersection next, gradually expanding outward from the start until it hits the destination.
+Modifications [Commit: Dec 10, 2026]
+Changes to algorithm that using real road data required:
+Multigraph edges: OSMnx returns a MultiDiGraph so 2 intersections can be joined by several parallel roads. The algorithm picks the cheapest and then stores which one (its key) so the exact road can be drawn later
+One-way roads: iterating graph[node] yields outgoing roads, which includes one-way roads
+Weights: costs were travel time in seconds, not distance
+Strongly-connected roads/nodes only: Because of one-way roads, some nodes couldn’t be reached by others, so the graph was adjusted (osmnx.truncate.largest_component(G, strongly=True))
+Unreachable destinations: original code returned a 1 node path as having infinite cost but it now returns an empty path and prints “No route found between these points.”
 
-3 data structures in dijkstra():
-  1. distances (The Scoreboard): A dictionary tracking the fastest known travel time from the start to every intersection. At the beginning, the start node is set to 0 seconds, and every other intersection is set to infinity (float('inf')).
-  2. pq (The Priority Queue): A list managed by Python's heapq module that stores (cumulative_seconds, intersection_id) pairs. heapq.heappop(pq) automatically pulls out whichever intersection currently has the lowest total travel time.
-  3. previous (The Breadcrumb Trail): A dictionary that records which intersection you came from whenever you find a faster way to reach a neighbor (previous[neighbor] = current_node).
+Fixing more bugs, map tile, and validating shortest path functionality [Commit: Dec 16, 2026]
+Check for Unreachable routes inside the djikstra while loop: Took an embarrassingly long time to notice that the check for an infinite distance was indented inside the while loop, so it ran on the very first iteration before the search had found anything, and would always report no route. This fix was to move it after the loop.
+Wrong value pushed on heap: Originally pushed the entire distances dictionary instead of the new cost, making queue ordering pointless. Fix was to push new_dist instead.
+Longitude sign error: Somehow had - -93.25756423746213) typed in my destination coordinates, which made a destination pin on the other side of the world (not seen on the map though).
+osmnx.graph_from_point instead of osmnx.graph_from_polygon: originally downloaded a downtown west polygon that excluded the stadium itself, which is in downtown east. Fix was to download a radius around the midpoint of the start-destination points.
+Correct drawn route but blank background: Found that OpenStreetMap’s tile servers block requests with no Referer header, which was what the original code opened by double-clicking sent. Fix was to include Esri’s tile URL as one of the parameters in folium.Map()
+Validation of shortest path: Original program compared its result with nx.shortest_path_length(..., weight=’travel_time’) after every run. To test the algorithm separately from map data, at the end of main(), it was instead compared against NetworkX on random directed multigraphs with parallel edges
 
-Search Loop:
-
-1. Pick the closest node: Pull the intersection with the lowest travel time from pq.
-2. Check if finished: If that intersection is end_node, stop searching early.
-3. Check all outgoing roads: Loop through every neighboring intersection connected by a road. Calculate new_time = current_time + road_travel_time.
-4. Update if faster: If new_time is faster than the time currently saved in distances[neighbor], update distances[neighbor], record current_node in previous[neighbor], and push (new_time, neighbor) into pq.
-5. Rebuild the route: Once the loop ends, start at end_node and follow the previous dictionary backward (end -> ... -> start), then reverse the list to get the final turn-by-turn path.
-
+Reflection and extra comments
+Extra configuration could include using a pluggable weight function to track traffic by time of day; otherwise, the outputted estimated time is approximate to the travel time reported by Google Maps. Figuring out djikstra’s while loop and producing the route took a lot of time, but the hardest application-specific problem was connectivity. Because of one-way streets, some interactions don’t reach others, so I had to trim the graph as well as handle unreachable destinations instead of returning a bogus one-node path. Most confusing bugs include: the misplaced check that always returned “no route”, wrong value pushed onto heap, and all the syntax errors, especially spelling djikstra correctly. One debugging practice I would’ve done differently is adding the validation against a trusted reference from the start and then printing intermediate values (like my settled count variable) along the way, and also perhaps starting with a smaller graph.
